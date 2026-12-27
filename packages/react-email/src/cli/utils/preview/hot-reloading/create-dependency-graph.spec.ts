@@ -1,4 +1,5 @@
 import { existsSync, promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   createDependencyGraph,
@@ -309,6 +310,57 @@ describe('createDependencyGraph() with dynamic imports', () => {
     expect(
       resolveDependentsOf(path.join(localesDirectory, 'tr', 'common.json')),
     ).toEqual([templatePath]);
+  });
+});
+
+describe('createDependencyGraph() with modules that cannot be read', () => {
+  let directory: string;
+  let button: string;
+  let welcome: string;
+
+  beforeEach(async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    directory = await fs.mkdtemp(path.join(os.tmpdir(), 'dependency-graph-'));
+    button = path.join(directory, 'button.tsx');
+    welcome = path.join(directory, 'welcome.tsx');
+    await fs.writeFile(button, 'export const Button = () => null;');
+    await fs.writeFile(welcome, "import './button';");
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+
+  it('keeps the last known dependencies while a module has a syntax error', async () => {
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(welcome, "import './button';\nexport default () => <p>");
+    await updateDependencyGraph('change', welcome);
+    expect(resolveDependentsOf(button)).toEqual([welcome]);
+
+    await fs.writeFile(welcome, 'export default () => <p />;');
+    await updateDependencyGraph('change', welcome);
+    expect(resolveDependentsOf(button)).toEqual([]);
+  });
+
+  it('starts when a module has a syntax error', async () => {
+    await fs.writeFile(welcome, 'export default () => <p>');
+
+    const [graph] = await createDependencyGraph(directory);
+
+    expect(graph[welcome]?.dependencyPaths).toEqual([]);
+  });
+
+  it('accepts an import of a file that does not exist yet', async () => {
+    const [, updateDependencyGraph, { resolveDependentsOf }] =
+      await createDependencyGraph(directory);
+
+    await fs.writeFile(welcome, "import './footer';\nimport './button';");
+    await updateDependencyGraph('change', welcome);
+
+    expect(resolveDependentsOf(button)).toEqual([welcome]);
   });
 });
 

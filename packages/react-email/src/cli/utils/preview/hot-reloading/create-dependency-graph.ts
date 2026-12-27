@@ -268,11 +268,21 @@ export const createDependencyGraph = async (directory: string) => {
       };
     }
 
+    let dependencies: Awaited<ReturnType<typeof getDependencyPaths>>;
+    try {
+      dependencies = await getDependencyPaths(moduleFilePath);
+    } catch (exception) {
+      console.warn(
+        `Could not read the imports of ${moduleFilePath}: ${exception instanceof Error ? exception.message : exception}`,
+      );
+      return;
+    }
+
     const {
       moduleDependencies,
       dependencyPaths: newDependencyPaths,
       dynamicDependencyDirectories: newDynamicDependencyDirectories,
-    } = await getDependencyPaths(moduleFilePath);
+    } = dependencies;
 
     graph[moduleFilePath].moduleDependencies = moduleDependencies;
     graph[moduleFilePath].dynamicDependencyDirectories =
