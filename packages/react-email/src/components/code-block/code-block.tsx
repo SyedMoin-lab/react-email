@@ -33,6 +33,30 @@ const stylesForToken = (token: PrismToken, theme: Theme) => {
   return styles;
 };
 
+const splitIntoLines = (
+  content: PrismToken['content'],
+): (string | PrismToken)[][] => {
+  if (typeof content === 'string') {
+    return content.split('\n').map((line) => (line === '' ? [] : [line]));
+  }
+
+  const lines: (string | PrismToken)[][] = [[]];
+  for (const token of Array.isArray(content) ? content : [content]) {
+    const isString = typeof token === 'string';
+    const [currentLine = [], ...nextLines] = splitIntoLines(
+      isString ? token : token.content,
+    ).map((line) => {
+      if (isString || line.length === 0) return line;
+
+      const lineContent = typeof token.content === 'string' ? line[0]! : line;
+      return [new Prism.Token(token.type, lineContent, token.alias)];
+    });
+    lines[lines.length - 1]!.push(...currentLine);
+    lines.push(...nextLines);
+  }
+  return lines;
+};
+
 const CodeBlockLine = ({
   token,
   theme,
@@ -88,9 +112,8 @@ export const CodeBlock = React.forwardRef<HTMLPreElement, CodeBlockProps>(
       );
     }
 
-    const lines = code.split(/\r\n|\r|\n/gm);
-    const tokensPerLine = lines.map((line) =>
-      Prism.tokenize(line, languageGrammar),
+    const tokensPerLine = splitIntoLines(
+      Prism.tokenize(code.replaceAll(/\r\n?/g, '\n'), languageGrammar),
     );
 
     return (
