@@ -14,6 +14,7 @@ import {
   sanitizeDeclarations,
 } from './sanitize-declarations.js';
 import { stripEmptyTailwindVars } from './strip-empty-tailwind-vars.js';
+import { stripGradientColorSpace } from './strip-gradient-color-space.js';
 import { unwrapValue } from './unwrap-value.js';
 
 const CSS_WIDE_KEYWORDS = new Set([
@@ -123,6 +124,7 @@ export function makeInlineStylesFor(
           resolveCalcExpressions(value);
           stripEmptyTailwindVars(value);
           resolveDerivedColors(value);
+          stripGradientColorSpace(value);
         }
 
         styles[getReactProperty(declaration.property)] =

@@ -528,6 +528,32 @@ describe('Tailwind component', () => {
     );
   });
 
+  it('leaves the color space out of gradients', async () => {
+    const html = await render(
+      <Tailwind>
+        <Head />
+        <div className="bg-gradient-to-r from-red-500 to-blue-500">legacy</div>
+        <div className="bg-linear-to-r from-red-500 to-blue-500">linear</div>
+        <div className="bg-radial from-red-500 to-blue-500">radial</div>
+        <div className="bg-conic/longer from-red-500 to-blue-500">conic</div>
+        <div className="bg-conic-45 from-red-500 to-blue-500">angle</div>
+      </Tailwind>,
+    );
+    const document = new DOMParser().parseFromString(html, 'text/html');
+    const styles = Array.from(document.querySelectorAll('div'), (div) =>
+      div.getAttribute('style'),
+    );
+    const stops = 'rgb(251,44,54) 0%,rgb(43,127,255) 100%';
+
+    expect(styles).toEqual([
+      `background-image:linear-gradient(to right,${stops})`,
+      `background-image:linear-gradient(to right,${stops})`,
+      `background-image:radial-gradient(${stops})`,
+      `background-image:conic-gradient(${stops})`,
+      `background-image:conic-gradient(from 45deg,${stops})`,
+    ]);
+  });
+
   it('does not depend on classes added by earlier renders', async () => {
     const config: TailwindConfig = { theme: { extend: {} } };
     const defaults = (
