@@ -56,3 +56,32 @@ describe('checkCompatibility() — hsl()/hsla() detection', () => {
     expect(findHslResult(results)).toBeUndefined();
   });
 });
+
+describe('checkCompatibility() with CSS units', () => {
+  const findUnitResult = (
+    results: CompatibilityCheckingResult[],
+    unit: string,
+  ) => results.find((result) => result.entry.slug === `css-unit-${unit}`);
+
+  it('flags a unit that Outlook does not support', async () => {
+    const results = await collect("<Section style={{ padding: '1.5rem' }} />");
+    const remResult = findUnitResult(results, 'rem');
+    expect(remResult?.status).toBe('error');
+    expect(remResult?.statsPerEmailClient.outlook?.status).toBe('error');
+  });
+
+  it('finds units anywhere in the value', async () => {
+    const results = await collect(
+      "<Section style={{ margin: '1rem 0', height: 'calc(100vh - 20px)' }} />",
+    );
+    expect(findUnitResult(results, 'rem')).toBeDefined();
+    expect(findUnitResult(results, 'vh')).toBeDefined();
+  });
+
+  it('does not flag px or unitless values', async () => {
+    const results = await collect(
+      "<Section style={{ padding: '16px 0', lineHeight: 1.5 }} />",
+    );
+    expect(results).toEqual([]);
+  });
+});

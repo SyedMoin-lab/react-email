@@ -282,13 +282,13 @@ export const checkCompatibility = async (
                 }
               }
             } else if (cssEntryType === 'unit') {
-              const match = property.value.match(/[0-9](?<unit>[a-zA-Z%]+)$/g);
-              if (match) {
-                const unit = match.groups?.unit;
-                if (entryUnit && unit && entryUnit === unit) {
-                  addToInsights(property);
-                  break;
-                }
+              const units = Array.from(
+                property.value.matchAll(/[0-9](?<unit>[a-zA-Z%]+)/g),
+                (match) => match.groups?.unit,
+              );
+              if (units.includes(entryUnit)) {
+                addToInsights(property);
+                break;
               }
             } else if (cssEntryType === 'property name') {
               if (
