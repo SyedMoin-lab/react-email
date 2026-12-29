@@ -30,6 +30,8 @@ export interface LinkCheckingResult {
   checks: LinkCheck[];
 }
 
+const appLinkRegex = /^(mailto|tel|sms):/i;
+
 export const checkLinks = async (code: string) => {
   const ast = parse(code);
 
@@ -39,7 +41,7 @@ export const checkLinks = async (code: string) => {
       for await (const anchor of anchors) {
         const link = anchor.attributes.href;
         if (!link) continue;
-        if (link.startsWith('mailto:')) continue;
+        if (appLinkRegex.test(link)) continue;
 
         const result: LinkCheckingResult = {
           link,

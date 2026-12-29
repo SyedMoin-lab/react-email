@@ -246,3 +246,31 @@ test('checkImages() with an empty base only checks root-relative sources for alt
     ]
   `);
 });
+
+test('checkImages() only checks images attached with a cid: source for alt', async () => {
+  const stream = await checkImages(
+    '<img src="cid:logo" alt="Logo" /><img src="cid:logo" />',
+    'https://demo.react.email',
+  );
+  const reader = stream.getReader();
+  const results: ImageCheckingResult[] = [];
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) results.push(value);
+    if (done) break;
+  }
+  expect(results.map(({ status, checks }) => ({ status, checks }))).toEqual([
+    {
+      status: 'success',
+      checks: [
+        { passed: true, type: 'accessibility', metadata: { alt: 'Logo' } },
+      ],
+    },
+    {
+      status: 'warning',
+      checks: [
+        { passed: false, type: 'accessibility', metadata: { alt: undefined } },
+      ],
+    },
+  ]);
+});

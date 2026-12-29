@@ -134,3 +134,14 @@ test('checkLinks()', async () => {
     ]
   `);
 });
+
+test('checkLinks() skips links that open an app instead of a page', async () => {
+  const stream = await checkLinks(`<div>
+  <a href="mailto:hello@example.com">Email</a>
+  <a href="tel:+15551234567">Call</a>
+  <a href="TEL:+15551234567">Call</a>
+  <a href="sms:+15551234567">Text</a>
+</div>`);
+  const { done } = await stream.getReader().read();
+  expect(done).toBe(true);
+});
